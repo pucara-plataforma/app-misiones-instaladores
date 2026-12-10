@@ -1,0 +1,36 @@
+# Arma el instalador de Mac (.dmg) desde el código privado (pucara-plataforma/app-misiones)
+# y lo sube al borrador del Release de este repo. Solo queda público el registro del armado.
+name: Instalador Mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      maquina:
+        description: 'Tipo de Mac de GitHub'
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-15-intel]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: ${{ inputs.maquina }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: pucara-plataforma/app-misiones
+          token: ${{ secrets.CODIGO_TOKEN }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+      - name: Compilar la interfaz
+        run: npx vite build
+      - name: Armar y publicar el instalador de Mac
+        run: npx electron-builder --mac --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
